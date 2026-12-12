@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planilha de Controle Bancário</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:1rem auto;padding:0 1rem;background:#0f172a;color:#e2e8f0}
+input,select,button{font-size:1rem;padding:.55rem;border-radius:.5rem;border:1px solid #334155;margin:.2rem 0}
+input,select{background:#1e293b;color:#e2e8f0}button{background:#16a34a;color:#fff;cursor:pointer}
+.card{background:#1e293b;border-radius:.8rem;padding:1rem;margin:.8rem 0}table{width:100%;border-collapse:collapse}
+td,th{padding:.4rem;border-bottom:1px solid #334155;text-align:left}.fala{background:#14532d;border-radius:.8rem;padding:1rem}</style></head>
+<body><h1>💰 Planilha de Controle Bancário</h1>
+<div class="card"><label>Renda mensal R$ <input id="renda" type="number" step="0.01"></label>
+<label>Escore atual (0-1000) <input id="escore" type="number" min="0" max="1000"></label></div>
+<div class="card"><h3>Lançar gasto</h3>
+<select id="cat"><option>Cartão de crédito</option><option>Água</option><option>Luz</option>
+<option>Passagem</option><option>Comida</option><option>Dívidas</option><option>Outros</option></select>
+<input id="desc" placeholder="Descrição"> <input id="valor" type="number" step="0.01" placeholder="R$">
+<button onclick="lancar()">Lançar</button></div>
+<div class="card"><table id="tab"><tr><th>Categoria</th><th>Total</th><th>% da renda</th></tr></table>
+<p id="resumo"></p></div>
+<div class="fala" id="fala">Olá! Lance seus gastos que eu calculo e te oriento.</div>
+<p><button onclick="falar()">🔊 Ouvir a orientação</button></p>
+<script>
+let gastos=JSON.parse(localStorage.getItem('gastos')||'[]');
+const $=id=>document.getElementById(id);
+function lancar(){const v=parseFloat($('valor').value);if(!(v>0))return;
+ gastos.push({cat:$('cat').value,desc:$('desc').value,valor:v});
+ localStorage.setItem('gastos',JSON.stringify(gastos));render();}
+function render(){const renda=parseFloat($('renda').value)||0,esc=parseFloat($('escore').value)||0;
+ const tot={};let soma=0;gastos.forEach(g=>{tot[g.cat]=(tot[g.cat]||0)+g.valor;soma+=g.valor;});
+ $('tab').innerHTML='<tr><th>Categoria</th><th>Total</th><th>% da renda</th></tr>'+
+  Object.entries(tot).map(([c,v])=>`<tr><td>${c}</td><td>R$ ${v.toFixed(2)}</td><td>${renda?(100*v/renda).toFixed(1):'-'}%</td></tr>`).join('');
+ const sobra=renda-soma, pct=renda?100*soma/renda:0;
+ $('resumo').textContent=`Total gasto: R$ ${soma.toFixed(2)} (${pct.toFixed(1)}% da renda) | Sobra: R$ ${sobra.toFixed(2)}`;
+ let dicas=[];
+ if(pct>80)dicas.push('Você está gastando mais de 80% da renda. Corte primeiro cartão e comida fora de casa.');
+ else if(pct>60)dicas.push('Gastos entre 60% e 80% da renda: dá pra economizar mirando sobrar 20%.');
+ else if(renda)dicas.push('Muito bem: gastos abaixo de 60% da renda. Guarde a sobra todo mês.');
+ const cartao=tot['Cartão de crédito']||0;
+ if(renda&&cartao/renda>0.3)dicas.push('Cartão acima de 30% da renda derruba o escore: pague a fatura inteira, nunca o mínimo, e use no máximo 30% do limite.');
+ if(tot['Dívidas'])dicas.push('Quite dívidas atrasadas primeiro: nome limpo é o que mais sobe o escore.');
+ dicas.push('Pra subir o escore: pague água, luz e cartão em dia (débito automático ajuda), mantenha o CPF ativo com compras pequenas pagas em dia e evite pedir muitos empréstimos seguidos.');
+ if(esc)dicas.push(esc>=700?'Escore '+esc+': faixa boa pra empréstimo com juros menores.':esc>=500?'Escore '+esc+': faixa média; 3 a 6 meses pagando em dia costuma subir bem.':'Escore '+esc+': faixa baixa; foque em limpar dívidas e pagar em dia antes de pedir empréstimo.');
+ $('fala').textContent='💬 '+dicas.join(' ');}
+function falar(){const u=new SpeechSynthesisUtterance($('fala').textContent.replace('💬 ',''));u.lang='pt-BR';speechSynthesis.speak(u);}
+['renda','escore'].forEach(id=>$(id).addEventListener('input',render));render();
+</script></body></html>
