@@ -16,6 +16,11 @@ td,th{padding:.4rem;border-bottom:1px solid #334155;text-align:left}.fala{backgr
 <button onclick="lancar()">Lançar</button></div>
 <div class="card"><table id="tab"><tr><th>Categoria</th><th>Total</th><th>% da renda</th></tr></table>
 <p id="resumo"></p></div>
+<div class="card"><h3>📈 Economia com juros compostos</h3>
+<label>Guardar por mês R$ <input id="aporte" type="number" step="0.01" value="200"></label>
+<label>Juros ao mês % <input id="juros" type="number" step="0.01" value="0.8"></label>
+<label>Anos <input id="anos" type="number" value="5"></label>
+<p id="composto"></p></div>
 <div class="fala" id="fala">Olá! Lance seus gastos que eu calculo e te oriento.</div>
 <p><button onclick="falar()">🔊 Ouvir a orientação</button></p>
 <script>
@@ -41,5 +46,10 @@ function render(){const renda=parseFloat($('renda').value)||0,esc=parseFloat($('
  if(esc)dicas.push(esc>=700?'Escore '+esc+': faixa boa pra empréstimo com juros menores.':esc>=500?'Escore '+esc+': faixa média; 3 a 6 meses pagando em dia costuma subir bem.':'Escore '+esc+': faixa baixa; foque em limpar dívidas e pagar em dia antes de pedir empréstimo.');
  $('fala').textContent='💬 '+dicas.join(' ');}
 function falar(){const u=new SpeechSynthesisUtterance($('fala').textContent.replace('💬 ',''));u.lang='pt-BR';speechSynthesis.speak(u);}
+
+function composto(){const a=parseFloat($('aporte').value)||0,i=(parseFloat($('juros').value)||0)/100,n=(parseFloat($('anos').value)||0)*12;
+ const fv=i>0?a*((Math.pow(1+i,n)-1)/i)*(1+i):a*n, guardado=a*n;
+ $('composto').textContent=`Guardando R$ ${a.toFixed(2)}/mês por ${n} meses a ${(i*100).toFixed(2)}% ao mês: você junta R$ ${guardado.toFixed(2)} e os juros compostos levam pra R$ ${fv.toFixed(2)} (R$ ${(fv-guardado).toFixed(2)} só de juros). Comece com a sobra do mês, nem que seja pouco: o tempo faz o trabalho.`;}
+['aporte','juros','anos'].forEach(id=>$(id).addEventListener('input',composto));composto();
 ['renda','escore'].forEach(id=>$(id).addEventListener('input',render));render();
 </script></body></html>
